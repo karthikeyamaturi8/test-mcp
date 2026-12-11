@@ -27,6 +27,17 @@ For **Streamable HTTP**, start the server in a terminal and connect your client 
 .\.venv\Scripts\python.exe server.py --transport streamable-http
 ```
 
+## Deploy on Render
+
+Create a Python Web Service from the repository. Use the directory containing `server.py` and `requirements.txt` as the service root and leave the HTTP health check path blank to use Render's default TCP check.
+
+| Field | Value |
+| --- | --- |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `python server.py --transport streamable-http --host 0.0.0.0 --port "$PORT"` |
+
+Render supplies `PORT` and the service hostname. Once deployed, add `/mcp` to the service URL, for example `https://your-service.onrender.com/mcp`. In ChatGPT, open **Plugins → Add custom MCP server**, select **Server URL**, paste that endpoint, and select **No authentication** for this sample. The Render endpoint is publicly reachable. [Render Web Services](https://render.com/docs/web-services) · [ChatGPT custom MCP setup](https://developers.openai.com/api/docs/guides/custom-mcp-server)
+
 ## Discover and call tools
 
 Use the [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) to try the server from a machine with Node.js and `npx`. Run these commands from this folder. The Inspector starts the stdio server for each command.

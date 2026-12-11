@@ -1,6 +1,7 @@
 """Run the sample MCP server over stdio or Streamable HTTP."""
 
 import argparse
+import os
 
 from mcp.server.fastmcp import FastMCP
 
@@ -41,12 +42,20 @@ mcp.add_tool(mock_data.get_mock_user, structured_output=True)
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
+    parser.add_argument("--host", default=mcp.settings.host, help="HTTP bind address (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=mcp.settings.port, help="HTTP port (default: 8000)")
     args = parser.parse_args()
 
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
+    mcp.settings.host = args.host
     mcp.settings.port = args.port
+
+    # Render forwards the service's public hostname in the Host header.
+    render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+    if args.transport == "streamable-http" and render_hostname and mcp.settings.transport_security:
+        mcp.settings.transport_security.allowed_hosts.append(render_hostname)
+
     mcp.run(transport=args.transport)
 
 
