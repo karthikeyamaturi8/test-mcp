@@ -1,69 +1,71 @@
-# Sample Tools MCP Server
+# Mock Clinic EHR MCP Server
 
-A standalone Python server built with FastMCP from the [official MCP Python SDK 1.x](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x). It exposes 13 tools through standard MCP transports. Mock records live in memory, and the server needs no credentials, database, or model connection.
+A fictional clinic with four doctors across three specialties and three patient charts with mock allergies, encounter notes, and visits. The demo seeds visits relative to the clinic's date at startup, including one today and two on future dates. All changes are shared within the running server process and reset when it restarts. Use fictional patient data and visit reasons.
 
-## Install
+## Install and run
 
-Use Python 3.11 or newer. From this folder, create a virtual environment and install the SDK.
+Use Python 3.11 or newer. From the repository root on Windows, run the following commands.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-On macOS or Linux, use `python3` to create the environment and `.venv/bin/python` wherever the examples use `.\.venv\Scripts\python.exe`.
+On macOS or Linux, use `python3` to create the environment and `.venv/bin/python` to run the examples.
 
-## Run
-
-For **stdio**, configure your MCP client to launch the following command. The client starts the process and communicates through its standard input and output. A manual launch waits for incoming MCP messages.
+For **stdio**, configure your MCP client to launch `server.py` with the virtual environment's Python interpreter. The client starts the process and communicates over standard input and output.
 
 ```powershell
 .\.venv\Scripts\python.exe server.py --transport stdio
 ```
 
-For **Streamable HTTP**, start the server in a terminal and connect your client to `http://127.0.0.1:8000/mcp`. Choose a different port with `--port` if needed. The HTTP server binds to loopback.
+For **Streamable HTTP**, run the server and connect your client to `http://127.0.0.1:8000/mcp`. Use `--port` to choose a different port.
 
 ```powershell
 .\.venv\Scripts\python.exe server.py --transport streamable-http
 ```
 
-## Deploy on Render
+## Appointment workflow
 
-Create a Python Web Service from the repository. Use the directory containing `server.py` and `requirements.txt` as the service root and leave the HTTP health check path blank to use Render's default TCP check.
+1. Use `list_patients` to choose a fictional patient such as Avery Chen (`p001`). Use `list_doctors` to find a doctor or filter by specialty.
+2. Call `find_available_slots` with the doctor and patient IDs. By default it searches the rest of today and the following six days. Slots are 30 minutes and use India Standard Time (`Asia/Kolkata`, UTC+05:30). To search a single date, supply only `start_date`.
+3. Use `book_appointment` with the patient ID, doctor ID, local date (`YYYY-MM-DD`), local start time (`HH:MM`), and a fictional visit reason. The server checks the doctor's and patient's schedules before booking.
+4. Use the returned `appointment_id` to look up, reschedule, or cancel the visit. Rescheduling retains the same ID and can switch doctors. Cancellation frees the slot and keeps the visit in the chart.
 
-| Field | Value |
-| --- | --- |
-| Build Command | `pip install -r requirements.txt` |
-| Start Command | `python server.py --transport streamable-http --host 0.0.0.0 --port "$PORT"` |
+Try asking your MCP client: “Find the next Family Medicine opening for mock patient p001 and book a routine follow-up. Show the appointment ID and the local date and time.”
 
-Render supplies `PORT` and the service hostname. Once deployed, add `/mcp` to the service URL, for example `https://your-service.onrender.com/mcp`. In ChatGPT, open **Plugins → Add custom MCP server**, select **Server URL**, paste that endpoint, and select **No authentication** for this sample. The Render endpoint is publicly reachable. [Render Web Services](https://render.com/docs/web-services) · [ChatGPT custom MCP setup](https://developers.openai.com/api/docs/guides/custom-mcp-server)
-
-## Discover and call tools
-
-Use the [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) to try the server from a machine with Node.js and `npx`. Run these commands from this folder. The Inspector starts the stdio server for each command.
-
-```powershell
-npx -y @modelcontextprotocol/inspector --cli .\.venv\Scripts\python.exe server.py --method tools/list
-npx -y @modelcontextprotocol/inspector --cli .\.venv\Scripts\python.exe server.py --method tools/call --tool-name change_case --tool-arg text=Hello --tool-arg style=upper
-```
-
-For HTTP, start the server first, then run the equivalent commands in a second terminal.
+With MCP Inspector, start the HTTP server once and run the following commands in a second terminal. Each call reaches the same running clinic.
 
 ```powershell
 npx -y @modelcontextprotocol/inspector --cli http://127.0.0.1:8000/mcp --transport http --method tools/list
-npx -y @modelcontextprotocol/inspector --cli http://127.0.0.1:8000/mcp --transport http --method tools/call --tool-name change_case --tool-arg text=Hello --tool-arg style=upper
+npx -y @modelcontextprotocol/inspector --cli http://127.0.0.1:8000/mcp --transport http --method tools/call --tool-name find_available_slots --tool-arg doctor_id=d001 --tool-arg patient_id=p001
 ```
 
-MCP clients use `tools/list` to discover descriptions, input schemas, and output schemas. The `change_case` call above returns `{"text":"HELLO"}` in the `structuredContent` field of the `tools/call` result.
+## Tool catalog
 
-## Connect Claude Desktop or another MCP client
+| Tool | What it does |
+| --- | --- |
+| `list_doctors` | Lists doctors, optionally filtered by specialty |
+| `get_doctor` | Gets a doctor's profile by ID |
+| `list_patients` | Lists fictional patient profiles and IDs |
+| `get_patient_chart` | Shows a patient profile, recorded allergies, encounter notes, and visits |
+| `find_available_slots` | Finds future slots, optionally filtered by dates, doctor, specialty, and patient |
+| `book_appointment` | Books a free slot for a fictional patient |
+| `list_appointments` | Lists visits, optionally filtered by patient, doctor, status, or date range |
+| `get_appointment` | Looks up an appointment by ID |
+| `reschedule_appointment` | Moves a future scheduled appointment to another slot |
+| `cancel_appointment` | Cancels a future scheduled appointment |
 
-In Claude Desktop, open **Settings → Developer → Edit Config** and merge this entry into `mcpServers`. Replace both paths with absolute paths on your machine, then fully quit and restart Claude Desktop. On macOS, the interpreter path ends in `/.venv/bin/python`.
+The MCP tools return structured responses. Availability and appointment timestamps include the clinic's UTC offset, so a timestamp ending in `T14:30:00+05:30` maps to `start_time` of `14:30`.
+
+## Connect an MCP client
+
+For local clients that accept an `mcpServers` configuration, use absolute paths to the Python interpreter and server script.
 
 ```json
 {
   "mcpServers": {
-    "sample-tools": {
+    "mock-clinic-ehr": {
       "command": "C:/path/to/project/.venv/Scripts/python.exe",
       "args": ["C:/path/to/project/server.py", "--transport", "stdio"]
     }
@@ -71,23 +73,15 @@ In Claude Desktop, open **Settings → Developer → Edit Config** and merge thi
 }
 ```
 
-In a new Claude conversation, enable **Sample Tools** if prompted and try asking it to convert `Hello` to uppercase with `change_case`. See the [official MCP guide for Claude Desktop setup](https://modelcontextprotocol.io/docs/develop/build-server#testing-your-server-with-claude-for-desktop).
+For a Streamable HTTP client, enter the running server's URL with `/mcp` at the end.
 
-In another local MCP client, select **stdio** and supply the same command and arguments, or select **Streamable HTTP** and enter `http://127.0.0.1:8000/mcp` while the server is running. Claude's cloud-based custom connectors connect from Anthropic's infrastructure and require a remotely reachable server URL. [Claude custom connector documentation](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+## Deploy the demo on Render
 
-## Tool catalog
+Create a Python Web Service from the repository and use the directory containing `server.py` as the service root.
 
-| Category | Tools |
+| Field | Value |
 | --- | --- |
-| Math | `calculate` adds, subtracts, multiplies, or divides two numbers |
-| Strings | `change_case` changes Unicode case, and `replace_text` replaces literal substrings |
-| Dates and time | `current_utc_time` returns an ISO 8601 timestamp, and `add_days` shifts a calendar date |
-| Unit conversions | `convert_length` converts among metric and imperial length units |
-| Random data | `random_integers` draws integers with an optional seed, and `generate_uuids` creates UUIDv4 strings |
-| JSON | `format_json` validates and reserializes JSON in pretty or compact form |
-| Text analysis | `analyze_text` counts characters, lines, words, and case-insensitive word frequencies |
-| Mock data | `list_mock_user_ids` lists fictional user IDs, `get_mock_user` retrieves a user by ID, and `random_habit_about_me` picks one of 12 sample profile habits |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `python server.py --transport streamable-http --host 0.0.0.0 --port "$PORT"` |
 
-Tool implementations live in `tools/`. The entry point in `server.py` registers them with one FastMCP instance.
-
-Ask your MCP client to “Use `random_habit_about_me` to tell me one random sample habit.” The tool takes no arguments and returns a `habit` string with `is_sample: true`. Each call draws independently, so repeats are possible. The sample text lives in `SAMPLE_HABITS` in `tools/mock_data.py`.
+Use `https://your-service.onrender.com/mcp` as the MCP endpoint. The demo service is public and has no authentication. Anyone who can reach the endpoint can view and change its fictional appointments.

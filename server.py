@@ -1,4 +1,4 @@
-"""Run the sample MCP server over stdio or Streamable HTTP."""
+"""Run the mock EHR MCP server over stdio or Streamable HTTP."""
 
 import argparse
 import os
@@ -6,43 +6,48 @@ import os
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from tools import (
-    conversions,
-    dates,
-    json_tools,
-    math_tools,
-    mock_data,
-    random_data,
-    strings,
-    text_analysis,
-)
+from tools import appointments, directory
 
 
 mcp = FastMCP(
-    "Sample Tools",
+    "Mock Clinic EHR",
+    instructions=(
+        "This clinic uses fictional patients and doctors. Use list_patients and list_doctors "
+        "to find demo IDs, then find_available_slots before booking or rescheduling. "
+        "Appointment dates and times are in Asia/Kolkata."
+    ),
     host="127.0.0.1",
     port=8000,
     stateless_http=True,
     json_response=True,
 )
 
-mcp.add_tool(math_tools.calculate, structured_output=True)
-mcp.add_tool(strings.change_case, structured_output=True)
-mcp.add_tool(strings.replace_text, structured_output=True)
-mcp.add_tool(dates.current_utc_time, structured_output=True)
-mcp.add_tool(dates.add_days, structured_output=True)
-mcp.add_tool(conversions.convert_length, structured_output=True)
-mcp.add_tool(random_data.random_integers, structured_output=True)
-mcp.add_tool(random_data.generate_uuids, structured_output=True)
-mcp.add_tool(json_tools.format_json, structured_output=True)
-mcp.add_tool(text_analysis.analyze_text, structured_output=True)
-mcp.add_tool(mock_data.list_mock_user_ids, structured_output=True)
-mcp.add_tool(mock_data.get_mock_user, structured_output=True)
+for read_tool in (
+    directory.list_doctors,
+    directory.get_doctor,
+    directory.list_patients,
+    appointments.get_patient_chart,
+    appointments.find_available_slots,
+    appointments.list_appointments,
+    appointments.get_appointment,
+):
+    mcp.add_tool(
+        read_tool,
+        annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False),
+        structured_output=True,
+    )
+
 mcp.add_tool(
-    mock_data.random_habit_about_me,
-    annotations=ToolAnnotations(readOnlyHint=True),
+    appointments.book_appointment,
+    annotations=ToolAnnotations(destructiveHint=False, openWorldHint=False),
     structured_output=True,
 )
+for update_tool in (appointments.reschedule_appointment, appointments.cancel_appointment):
+    mcp.add_tool(
+        update_tool,
+        annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True, openWorldHint=False),
+        structured_output=True,
+    )
 
 
 def main() -> None:

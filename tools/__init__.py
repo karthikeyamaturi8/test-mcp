@@ -1,1 +1,1 @@
-"""Sample tools grouped by category."""
+"""Tools for a fictional clinic."""
