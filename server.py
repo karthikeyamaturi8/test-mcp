@@ -4,6 +4,7 @@ import argparse
 import os
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from tools import (
     conversions,
@@ -37,6 +38,11 @@ mcp.add_tool(json_tools.format_json, structured_output=True)
 mcp.add_tool(text_analysis.analyze_text, structured_output=True)
 mcp.add_tool(mock_data.list_mock_user_ids, structured_output=True)
 mcp.add_tool(mock_data.get_mock_user, structured_output=True)
+mcp.add_tool(
+    mock_data.random_habit_about_me,
+    annotations=ToolAnnotations(readOnlyHint=True),
+    structured_output=True,
+)
 
 
 def main() -> None:

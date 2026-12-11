@@ -1,6 +1,6 @@
 # Sample Tools MCP Server
 
-A standalone Python server built with FastMCP from the [official MCP Python SDK 1.x](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x). It exposes 12 tools through standard MCP transports. Mock records live in memory, and the server needs no credentials, database, or model connection.
+A standalone Python server built with FastMCP from the [official MCP Python SDK 1.x](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x). It exposes 13 tools through standard MCP transports. Mock records live in memory, and the server needs no credentials, database, or model connection.
 
 ## Install
 
@@ -86,6 +86,8 @@ In another local MCP client, select **stdio** and supply the same command and ar
 | Random data | `random_integers` draws integers with an optional seed, and `generate_uuids` creates UUIDv4 strings |
 | JSON | `format_json` validates and reserializes JSON in pretty or compact form |
 | Text analysis | `analyze_text` counts characters, lines, words, and case-insensitive word frequencies |
-| Mock data | `list_mock_user_ids` lists fictional user IDs, and `get_mock_user` retrieves a user by ID |
+| Mock data | `list_mock_user_ids` lists fictional user IDs, `get_mock_user` retrieves a user by ID, and `random_habit_about_me` picks one of 12 sample profile habits |
 
 Tool implementations live in `tools/`. The entry point in `server.py` registers them with one FastMCP instance.
+
+Ask your MCP client to “Use `random_habit_about_me` to tell me one random sample habit.” The tool takes no arguments and returns a `habit` string with `is_sample: true`. Each call draws independently, so repeats are possible. The sample text lives in `SAMPLE_HABITS` in `tools/mock_data.py`.

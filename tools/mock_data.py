@@ -1,5 +1,6 @@
-"""In-memory fictional user records."""
+"""In-memory fictional user records and sample profile habits."""
 
+from random import choice
 from typing import TypedDict
 
 
@@ -11,6 +12,27 @@ class MockUser(TypedDict):
 
 class MockUserIds(TypedDict):
     user_ids: list[str]
+
+
+class ProfileHabit(TypedDict):
+    habit: str
+    is_sample: bool
+
+
+SAMPLE_HABITS = (
+    "I write down ideas as soon as they come to me.",
+    "I keep a short to-do list for the day.",
+    "I take a quick walk when I need to think something through.",
+    "I make a playlist before starting a focused task.",
+    "I check my calendar before saying yes to plans.",
+    "I read a few pages before bed.",
+    "I try a new keyboard shortcut and practice it until it sticks.",
+    "I put my phone away during meals.",
+    "I save useful articles to read on the weekend.",
+    "I refill my water bottle before settling in to work.",
+    "I leave myself a note about where to pick up tomorrow.",
+    "I tidy my desk at the end of the day.",
+)
 
 
 MOCK_USERS: dict[str, MockUser] = {
@@ -31,3 +53,8 @@ def get_mock_user(user_id: str) -> MockUser:
         return MOCK_USERS[user_id].copy()
     except KeyError as exc:
         raise ValueError(f"Unknown mock user ID: {user_id}") from exc
+
+
+def random_habit_about_me() -> ProfileHabit:
+    """Return one random first-person habit from a sample profile. The habits are fictional."""
+    return {"habit": choice(SAMPLE_HABITS), "is_sample": True}
