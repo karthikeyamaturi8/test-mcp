@@ -1,0 +1,54 @@
+"""Run the sample MCP server over stdio or Streamable HTTP."""
+
+import argparse
+
+from mcp.server.fastmcp import FastMCP
+
+from tools import (
+    conversions,
+    dates,
+    json_tools,
+    math_tools,
+    mock_data,
+    random_data,
+    strings,
+    text_analysis,
+)
+
+
+mcp = FastMCP(
+    "Sample Tools",
+    host="127.0.0.1",
+    port=8000,
+    stateless_http=True,
+    json_response=True,
+)
+
+mcp.add_tool(math_tools.calculate, structured_output=True)
+mcp.add_tool(strings.change_case, structured_output=True)
+mcp.add_tool(strings.replace_text, structured_output=True)
+mcp.add_tool(dates.current_utc_time, structured_output=True)
+mcp.add_tool(dates.add_days, structured_output=True)
+mcp.add_tool(conversions.convert_length, structured_output=True)
+mcp.add_tool(random_data.random_integers, structured_output=True)
+mcp.add_tool(random_data.generate_uuids, structured_output=True)
+mcp.add_tool(json_tools.format_json, structured_output=True)
+mcp.add_tool(text_analysis.analyze_text, structured_output=True)
+mcp.add_tool(mock_data.list_mock_user_ids, structured_output=True)
+mcp.add_tool(mock_data.get_mock_user, structured_output=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
+    parser.add_argument("--port", type=int, default=mcp.settings.port, help="HTTP port (default: 8000)")
+    args = parser.parse_args()
+
+    if not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
+    mcp.settings.port = args.port
+    mcp.run(transport=args.transport)
+
+
+if __name__ == "__main__":
+    main()
